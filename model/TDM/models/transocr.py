@@ -320,7 +320,7 @@ class Decoder(nn.Module):
 
     def forward(self, text, conv_feature):
         text_max_length = text.shape[1]
-        mask = subsequent_mask(text_max_length).cuda()
+        mask = subsequent_mask(text_max_length).to(text.device)
 
         result = text
         result = self.mul_layernorm1(result + self.mask_multihead(result, result, result, mask=mask)[0])
@@ -343,7 +343,7 @@ class Transformer(nn.Module):
         self.word_n_class = word_n_class
         self.embedding_word = Embeddings(512, self.word_n_class)
         self.pe = PositionalEncoding(d_model=512, dropout=0.1, max_len=7000)
-        self.encoder = ResNet(num_in=3, block=BasicBlock, layers=[3,4,6,3]).cuda()
+        self.encoder = ResNet(num_in=3, block=BasicBlock, layers=[3,4,6,3])
         self.decoder = Decoder()
         self.generator_word = Generator(1024, self.word_n_class)
 
@@ -358,7 +358,7 @@ class Transformer(nn.Module):
             }
 
         text_embedding = self.embedding_word(text_input)
-        postion_embedding = self.pe(torch.zeros(text_embedding.shape).cuda()).cuda()
+        postion_embedding = self.pe(torch.zeros(text_embedding.shape).to(text_embedding.device)).to(text_embedding.device)
         text_input_with_pe = torch.cat([text_embedding, postion_embedding], 2)
         text_input_with_pe, attention_map = self.decoder(text_input_with_pe, conv_feature)
         word_decoder_result = self.generator_word(text_input_with_pe)
