@@ -22,7 +22,7 @@ class Text_Prediction(nn.Module):
         self.ckpt = ckpt_path
 
         self.alphabet = get_alphabet(self.alphabet_path)
-        self.trans_ocr_model = Transformer(len(self.alphabet)).cuda()
+        self.trans_ocr_model = Transformer(len(self.alphabet))
 
         weight_dict = torch.load(self.ckpt)
         weight_dict = {key.replace("module.module.", "module."): value for key, value in weight_dict.items()}
@@ -41,11 +41,12 @@ class Text_Prediction(nn.Module):
         max_length = self.max_length
         input_image = torch.nn.functional.interpolate(input_image, size=(self.imgH, self.imgW))
         batch = input_image.size()[0]
-        pred = torch.zeros(batch,1).long().cuda()
+        device = input_image.device
+        pred = torch.zeros(batch,1).long().to(device)
         image_features = None
         prob = torch.zeros(batch, max_length).float()
         for i in range(max_length):
-            length_tmp = torch.zeros(batch).long().cuda() + i + 1
+            length_tmp = torch.zeros(batch).long().to(device) + i + 1
             result = self.trans_ocr_model(input_image, length_tmp, pred, conv_feature=image_features, test=True)
             prediction = result['pred']
             now_pred = torch.max(torch.softmax(prediction,2), 2)[1]
@@ -62,7 +63,7 @@ class Text_Prediction(nn.Module):
                     now_pred.append(pred[i][j])
                 else:
                     break
-            text_pred_list.append(torch.Tensor(now_pred)[1:].long().cuda())
+            text_pred_list.append(torch.Tensor(now_pred)[1:].long().to(device))
 
             overall_prob = 1.0
             for j in range(len(now_pred)):

@@ -23,9 +23,13 @@ class DiffTSR_pipline(object):
                  TDM_Decoder_config = None,
                  MoM_module_config = None,
                  VAE_model_config = None,
-                 Text_Prediction_config = None):
+                 Text_Prediction_config = None,
+                 device = None):
         super(DiffTSR_pipline, self).__init__()
-        self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
+        if device is not None:
+            self.device = device
+        else:
+            self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
         
         self.max_length = max_length
         self.num_classes = num_classes
@@ -115,8 +119,8 @@ class DiffTSR_pipline(object):
 
     def register_buffer(self, name, attr):
         if type(attr) == torch.Tensor:
-            if attr.device != torch.device("cuda"):
-                attr = attr.to(torch.device("cuda"))
+            if attr.device != self.device:
+                attr = attr.to(self.device)
         setattr(self, name, attr)
 
     @torch.no_grad()
